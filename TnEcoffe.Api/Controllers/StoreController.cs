@@ -6,14 +6,10 @@ using TnEcoffe.Application.Interfaces;
 namespace TnEcoffe.Api.Controllers;
 
 [ApiController]
-[Route("api")]
+[Route("api/store")]
 public sealed class StoreController(ISettingsService settings) : ControllerBase
 {
-    [HttpGet("store-info")]
-    public async Task<BaseResponse<StoreInfoDto>> GetStoreInfo(CancellationToken ct)
-        => BaseResponse<StoreInfoDto>.Ok(await settings.GetStoreInfoAsync(ct));
-
-    [HttpGet("opening-hours")]
-    public async Task<BaseResponse<IReadOnlyList<OpeningHourDto>>> GetOpeningHours(CancellationToken ct)
-        => BaseResponse<IReadOnlyList<OpeningHourDto>>.Ok(await settings.GetOpeningHoursAsync(ct));
+    [HttpGet]
+    public async Task<BaseResponse<StoreOverviewDto>> Get(CancellationToken ct)
+        => BaseResponse<StoreOverviewDto>.Ok(await settings.GetOverviewAsync(ct));
 }
