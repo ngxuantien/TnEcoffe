@@ -3,6 +3,7 @@ using Scalar.AspNetCore;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using TnEcoffe.Api.Common;
+using TnEcoffe.Api.Filters;
 using TnEcoffe.Api.Middlewares;
 using TnEcoffe.Api.Services;
 using TnEcoffe.Application;
@@ -16,7 +17,7 @@ const string FrontendCors = "Frontend";
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services
-    .AddControllers()
+    .AddControllers(o => o.Filters.Add<ValidationFilter>())
     .AddJsonOptions(o => o.JsonSerializerOptions.Converters.Add(
         new JsonStringEnumConverter(JsonNamingPolicy.SnakeCaseLower)))
     .ConfigureApiBehaviorOptions(o => o.InvalidModelStateResponseFactory = context =>
