@@ -20,6 +20,13 @@ public sealed record ProductSummaryDto(
     bool IsAvailable,
     bool IsNew);
 
+public enum ProductSort
+{
+    Default,
+    PriceAsc,
+    PriceDesc
+}
+
 public sealed class ProductListQuery
 {
     public ProductKind Kind { get; init; } = ProductKind.Drink;
@@ -29,4 +36,10 @@ public sealed class ProductListQuery
     public bool Featured { get; init; }
 
     public int Limit { get; init; } = 12;
+
+    public string? Search { get; init; }
+
+    public bool IsNew { get; init; }
+
+    public ProductSort Sort { get; init; } = ProductSort.Default;
 }
