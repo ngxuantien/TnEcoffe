@@ -77,7 +77,7 @@ internal sealed class CatalogService(
             p.Images.Where(i => i.IsPrimary).Select(i => i.Url).FirstOrDefault(),
             p.Variants.Where(v => v.IsActive).Min(v => (long?)v.Price) ?? 0,
             p.Variants.Where(v => v.IsActive).Select(v => v.Price).Distinct().Count() > 1,
-            p.Variants.Where(v => v.IsActive).OrderBy(v => v.SortOrder).Select(v => v.Name).ToList(),
+            p.Variants.Where(v => v.IsActive).OrderBy(v => v.SortOrder).Select(v => new ProductVariantDto(v.Id, v.Name, v.Price, v.IsDefault)).ToList(),
             p.IsAvailable,
             p.IsNew));
 }
