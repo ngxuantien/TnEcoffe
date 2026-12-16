@@ -5,6 +5,8 @@ namespace TnEcoffe.Application.Dtos.Catalog;
 
 public sealed record CategoryDto(Guid Id, string Name, string Slug);
 
+public sealed record ProductVariantDto(Guid Id, string Name, long Price, bool IsDefault);
+
 public sealed record ProductSummaryDto(
     Guid Id,
     ProductKind Kind,
@@ -16,7 +18,7 @@ public sealed record ProductSummaryDto(
     string? ImageUrl,
     long PriceFrom,
     bool HasMultiplePrices,
-    IReadOnlyList<string> VariantNames,
+    IReadOnlyList<ProductVariantDto> Variants,
     bool IsAvailable,
     bool IsNew);
 

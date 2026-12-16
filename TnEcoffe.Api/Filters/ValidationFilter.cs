@@ -23,7 +23,7 @@ public sealed class ValidationFilter : IAsyncActionFilter
             if (!result.IsValid)
             {
                 var errors = result.Errors
-                    .GroupBy(e => JsonNamingPolicy.CamelCase.ConvertName(e.PropertyName))
+                    .GroupBy(e => ToCamelCasePath(e.PropertyName))
                     .ToDictionary(g => g.Key, g => g.Select(e => e.ErrorMessage).Distinct().ToArray());
 
                 throw new AppValidationException(errors);
@@ -32,4 +32,7 @@ public sealed class ValidationFilter : IAsyncActionFilter
 
         await next();
     }
+
+    private static string ToCamelCasePath(string path)
+        => string.Join('.', path.Split('.').Select(JsonNamingPolicy.CamelCase.ConvertName));
 }
