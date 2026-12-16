@@ -1,6 +1,5 @@
 ﻿using Microsoft.EntityFrameworkCore;
 using TnEcoffe.Application.Abstractions.Repositories;
-using TnEcoffe.Application.Common;
 using TnEcoffe.Application.Common.Exceptions;
 using TnEcoffe.Application.Dtos.Content;
 using TnEcoffe.Application.Interfaces;
@@ -12,7 +11,6 @@ namespace TnEcoffe.Application.Services;
 internal sealed class ContentService(
     IReadRepository<GalleryImage> gallery,
     IReadRepository<Page> pages,
-    IRepository<ContactMessage> contactMessages,
     IRepository<NewsletterSubscriber> subscribers,
     IUnitOfWork unitOfWork,
     TimeProvider clock) : IContentService
@@ -43,14 +41,6 @@ internal sealed class ContentService(
             .Select(x => new PageDto(x.Slug, x.Title, x.Summary, x.Content, x.UpdatedAt ?? x.CreatedAt))
             .FirstOrDefaultAsync(ct)
             ?? throw new NotFoundException("Không tìm thấy trang này.");
-    }
-
-    public async Task SendContactAsync(SendContactRequest request, CancellationToken ct = default)
-    {
-        await contactMessages.AddAsync(new ContactMessage(
-            request.Name, PhoneNumber.Normalize(request.Phone), request.Email, request.Topic, request.Message), ct);
-
-        await unitOfWork.SaveChangesAsync(ct);
     }
 
     public async Task SubscribeNewsletterAsync(SubscribeNewsletterRequest request, CancellationToken ct = default)
