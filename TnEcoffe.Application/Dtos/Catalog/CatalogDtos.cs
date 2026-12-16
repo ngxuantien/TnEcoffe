@@ -5,7 +5,7 @@ namespace TnEcoffe.Application.Dtos.Catalog;
 
 public sealed record CategoryDto(Guid Id, string Name, string Slug);
 
-public sealed record ProductVariantDto(Guid Id, string Name, long Price, bool IsDefault);
+public sealed record ProductVariantDto(Guid Id, string Name, long Price, bool IsDefault, int? StockQuantity);
 
 public sealed record ProductSummaryDto(
     Guid Id,
@@ -21,6 +21,14 @@ public sealed record ProductSummaryDto(
     IReadOnlyList<ProductVariantDto> Variants,
     bool IsAvailable,
     bool IsNew);
+
+public sealed record ProductImageDto(string Url, string? AltText);
+
+public sealed record ProductDetailDto(
+    ProductSummaryDto Product,
+    string? Description,
+    IReadOnlyList<ProductImageDto> Images,
+    IReadOnlyList<ProductSummaryDto> Related);
 
 public enum ProductSort
 {
