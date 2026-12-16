@@ -11,7 +11,5 @@ public interface IContentService
 
     Task<PageDto> GetPageAsync(string slug, CancellationToken ct = default);
 
-    Task SendContactAsync(SendContactRequest request, CancellationToken ct = default);
-
     Task SubscribeNewsletterAsync(SubscribeNewsletterRequest request, CancellationToken ct = default);
 }
