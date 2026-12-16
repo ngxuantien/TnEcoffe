@@ -3,13 +3,23 @@ using System;
 using System.Collections.Generic;
 using System.Text;
 using TnEcoffe.Application.Abstractions.Repositories;
+using TnEcoffe.Application.Common.Exceptions;
 
 namespace TnEcoffe.Infrastructure.Persistence.Repositories;
 
 internal sealed class UnitOfWork(AppDbContext db) : IUnitOfWork
 {
-    public Task<int> SaveChangesAsync(CancellationToken ct = default)
-        => db.SaveChangesAsync(ct);
+    public async Task<int> SaveChangesAsync(CancellationToken ct = default)
+    {
+        try
+        {
+            return await db.SaveChangesAsync(ct);
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            throw new ConflictException("Dữ liệu vừa được thay đổi. Vui lòng thử lại.");
+        }
+    }
 
     public Task ExecuteInTransactionAsync(Func<CancellationToken, Task> operation, CancellationToken ct = default)
         => ExecuteInTransactionAsync<object?>(
@@ -35,7 +45,7 @@ internal sealed class UnitOfWork(AppDbContext db) : IUnitOfWork
             try
             {
                 var result = await operation(ct);
-                await db.SaveChangesAsync(ct);
+                await SaveChangesAsync(ct);
                 await transaction.CommitAsync(ct);
                 return result;
             }

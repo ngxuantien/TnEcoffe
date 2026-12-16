@@ -13,6 +13,7 @@ public static class ErrorCodes
     public const string Conflict = "CONFLICT";
     public const string Unauthorized = "UNAUTHORIZED";
     public const string Forbidden = "FORBIDDEN";
+    public const string TooManyRequests = "TOO_MANY_REQUESTS";
     public const string Internal = "INTERNAL_ERROR";
     public const string ExternalServiceError = "EXTERNAL_SERVICE_ERROR";
     public const string ExternalServiceTimeout = "EXTERNAL_SERVICE_TIMEOUT";
@@ -46,9 +47,29 @@ public static class ErrorCodes
         public const string ComparePriceInvalid = "PRODUCT_COMPARE_PRICE_INVALID";
         public const string StockRequired = "PRODUCT_STOCK_REQUIRED";
         public const string StockNegative = "PRODUCT_STOCK_NEGATIVE";
+        public const string StockNotEnough = "PRODUCT_STOCK_NOT_ENOUGH";
         public const string WeightInvalid = "PRODUCT_WEIGHT_INVALID";
         public const string ImageUrlRequired = "PRODUCT_IMAGE_URL_REQUIRED";
         public const string ImagePublicIdRequired = "PRODUCT_IMAGE_PUBLIC_ID_REQUIRED";
+    }
+
+    public static class Order
+    {
+        public const string QuantityInvalid = "ORDER_QUANTITY_INVALID";
+        public const string CannotCancel = "ORDER_CANNOT_CANCEL";
+        public const string ItemUnavailable = "ORDER_ITEM_UNAVAILABLE";
+        public const string PriceChanged = "ORDER_PRICE_CHANGED";
+        public const string PickupTimeInvalid = "ORDER_PICKUP_TIME_INVALID";
+    }
+
+    public static class Booking
+    {
+        public const string AreaNameRequired = "BOOKING_AREA_NAME_REQUIRED";
+        public const string CapacityInvalid = "BOOKING_CAPACITY_INVALID";
+        public const string GuestsInvalid = "BOOKING_GUESTS_INVALID";
+        public const string TimeInvalid = "BOOKING_TIME_INVALID";
+        public const string AreaFull = "BOOKING_AREA_FULL";
+        public const string CannotCancel = "BOOKING_CANNOT_CANCEL";
     }
 
     public static class Content

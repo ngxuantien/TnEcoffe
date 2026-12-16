@@ -10,5 +10,7 @@ public interface ICatalogService
 
     Task<IReadOnlyList<ProductSummaryDto>> GetProductsAsync(ProductListQuery query, CancellationToken ct = default);
 
+    Task<ProductDetailDto> GetProductAsync(string slug, CancellationToken ct = default);
+
     Task<int> CountProductsAsync(ProductKind kind, CancellationToken ct = default);
 }

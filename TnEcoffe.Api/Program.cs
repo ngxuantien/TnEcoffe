@@ -40,6 +40,8 @@ builder.Services.AddCors(o => o.AddPolicy(FrontendCors, p => p
     .AllowAnyHeader()
     .AllowAnyMethod()));
 
+builder.Services.AddPublicRateLimits();
+
 builder.Services.AddApplication();
 builder.Services.AddInfrastructure(builder.Configuration);
 
@@ -55,9 +57,12 @@ if (app.Environment.IsDevelopment())
 
     // Dữ liệu mẫu cho dev: chỉ chạy khi DB chưa có danh mục nào
     await app.Services.SeedDevDataAsync();
+    await app.Services.SeedDevContentAsync();
 }
 
 app.UseHttpsRedirection();
+
+app.UseRateLimiter();
 
 app.MapControllers();
 

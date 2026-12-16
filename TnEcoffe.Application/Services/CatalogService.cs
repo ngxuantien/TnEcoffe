@@ -2,6 +2,7 @@
 using System.Linq.Expressions;
 using TnEcoffe.Application.Abstractions;
 using TnEcoffe.Application.Abstractions.Repositories;
+using TnEcoffe.Application.Common.Exceptions;
 using TnEcoffe.Application.Dtos.Catalog;
 using TnEcoffe.Application.Interfaces;
 using TnEcoffe.Domain.Entities.Catalog;
@@ -14,6 +15,7 @@ internal sealed class CatalogService(
     IReadRepository<Category> categories) : ICatalogService
 {
     private const int MaxLimit = 48;
+    private const int RelatedCount = 4;
 
     private static readonly Expression<Func<Product, long>> PriceFrom = p => p.Variants.Where(v => v.IsActive).Min(v => (long?)v.Price) ?? 0;
 
@@ -59,6 +61,35 @@ internal sealed class CatalogService(
         return await ToSummary(q.Take(Math.Clamp(query.Limit, 1, MaxLimit))).ToListAsync(ct);
     }
 
+    public async Task<ProductDetailDto> GetProductAsync(string slug, CancellationToken ct = default)
+    {
+        var normalizedSlug = slug.Trim().ToLowerInvariant();
+        var current = Visible().Where(p => p.Slug == normalizedSlug);
+
+        var product = await ToSummary(current).FirstOrDefaultAsync(ct)
+            ?? throw new NotFoundException("Không tìm thấy sản phẩm.");
+
+        var extra = await current
+            .Select(p => new
+            {
+                p.Description,
+                Images = p.Images
+                    .OrderByDescending(i => i.IsPrimary).ThenBy(i => i.SortOrder)
+                    .Select(i => new ProductImageDto(i.Url, i.AltText))
+                    .ToList(),
+            })
+            .FirstAsync(ct);
+
+        var related = await ToSummary(Visible()
+                .Where(p => p.Kind == product.Kind && p.Id != product.Id)
+                .OrderByDescending(p => p.Category.Slug == product.CategorySlug)
+                .ThenByDescending(p => p.IsFeatured).ThenBy(p => p.Name)
+                .Take(RelatedCount))
+            .ToListAsync(ct);
+
+        return new ProductDetailDto(product, extra.Description, extra.Images, related);
+    }
+
     public Task<int> CountProductsAsync(ProductKind kind, CancellationToken ct = default)
         => Visible().CountAsync(p => p.Kind == kind, ct);
 
@@ -77,7 +108,7 @@ internal sealed class CatalogService(
             p.Images.Where(i => i.IsPrimary).Select(i => i.Url).FirstOrDefault(),
             p.Variants.Where(v => v.IsActive).Min(v => (long?)v.Price) ?? 0,
             p.Variants.Where(v => v.IsActive).Select(v => v.Price).Distinct().Count() > 1,
-            p.Variants.Where(v => v.IsActive).OrderBy(v => v.SortOrder).Select(v => new ProductVariantDto(v.Id, v.Name, v.Price, v.IsDefault)).ToList(),
+            p.Variants.Where(v => v.IsActive).OrderBy(v => v.SortOrder).Select(v => new ProductVariantDto(v.Id, v.Name, v.Price, v.IsDefault, v.StockQuantity)).ToList(),
             p.IsAvailable,
             p.IsNew));
 }

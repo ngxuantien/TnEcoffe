@@ -1,6 +1,7 @@
 ﻿using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using TnEcoffe.Application.Abstractions.Repositories;
+using TnEcoffe.Application.Common;
 using TnEcoffe.Application.Common.Exceptions;
 using TnEcoffe.Application.Dtos.Settings;
 using TnEcoffe.Application.Interfaces;
@@ -18,16 +19,14 @@ internal sealed class SettingsService(
 
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
 
-    private static readonly TimeZoneInfo VietnamTimeZone = TimeZoneInfo.FindSystemTimeZoneById("Asia/Ho_Chi_Minh");
-
     public async Task<StoreOverviewDto> GetOverviewAsync(CancellationToken ct = default)
     {
         var info = await GetStoreInfoAsync(ct);
         var week = await openingHours.Query().ToListAsync(ct);
 
-        var now = TimeZoneInfo.ConvertTime(clock.GetUtcNow(), VietnamTimeZone);
-        var today = DateOnly.FromDateTime(now.DateTime);
-        var currentTime = TimeOnly.FromDateTime(now.DateTime);
+        var now = VietnamTime.Now(clock);
+        var today = DateOnly.FromDateTime(now);
+        var currentTime = TimeOnly.FromDateTime(now);
 
         var special = await specialDays.Query().FirstOrDefaultAsync(x => x.Date == today, ct);
         var regular = week.FirstOrDefault(x => x.DayOfWeek == now.DayOfWeek);
@@ -47,6 +46,19 @@ internal sealed class SettingsService(
 
         return new StoreOverviewDto(info, weekDto, todayDto);
     }
+
+    public async Task<DayHours?> GetDayHoursAsync(DateOnly date, CancellationToken ct = default)
+    {
+        var special = await specialDays.Query().FirstOrDefaultAsync(x => x.Date == date, ct);
+        if (special is not null)
+            return ToDayHours(!special.IsClosed, special.OpenTime, special.CloseTime);
+
+        var regular = await openingHours.Query().FirstOrDefaultAsync(x => x.DayOfWeek == date.DayOfWeek, ct);
+        return ToDayHours(regular?.IsOpen ?? false, regular?.OpenTime, regular?.CloseTime);
+    }
+
+    private static DayHours? ToDayHours(bool isOpen, TimeOnly? open, TimeOnly? close)
+        => isOpen && open is not null && close is not null ? new DayHours(open.Value, close.Value) : null;
 
     private async Task<StoreInfoDto> GetStoreInfoAsync(CancellationToken ct)
     {
