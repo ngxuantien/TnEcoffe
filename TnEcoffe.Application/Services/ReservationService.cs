@@ -3,7 +3,6 @@ using TnEcoffe.Application.Abstractions.Repositories;
 using TnEcoffe.Application.Common;
 using TnEcoffe.Application.Common.Exceptions;
 using TnEcoffe.Application.Dtos.Booking;
-using TnEcoffe.Application.Dtos.Common;
 using TnEcoffe.Application.Interfaces;
 using TnEcoffe.Domain.Common.Errors;
 using TnEcoffe.Domain.Entities.Booking;
@@ -23,11 +22,13 @@ internal sealed class ReservationService(
     private const int DurationMinutes = 90;
     private const int LeadMinutes = 30;
     private const int LastArrivalBeforeClose = 60;
+    private const int MaxUpcomingPerPhone = 3;
+    private const int MaxCreateAttempts = 6;
+    private const int MaxLookupResults = 10;
+    private const int CodeEndingLength = 2;
 
     private static readonly ReservationStatus[] HoldingStatuses =
         [ReservationStatus.Pending, ReservationStatus.Confirmed, ReservationStatus.Seated];
-
-    private sealed record Occupancy(Guid AreaId, DateTime StartAt, DateTime EndAt, int Guests);
 
     public async Task<AvailabilityDto> GetAvailabilityAsync(DateOnly? date, CancellationToken ct = default)
     {
@@ -47,7 +48,7 @@ internal sealed class ReservationService(
         var to = VietnamTime.ToUtc(day, times[^1]).AddMinutes(DurationMinutes);
         var occupied = await reservations.Query().AsNoTracking()
             .Where(r => HoldingStatuses.Contains(r.Status) && r.StartAt < to && r.EndAt > from)
-            .Select(r => new Occupancy(r.AreaId, r.StartAt, r.EndAt, r.Guests))
+            .Select(r => new SeatOccupancy(r.AreaId, r.StartAt, r.EndAt, r.Guests))
             .ToListAsync(ct);
 
         var slots = times
@@ -56,9 +57,8 @@ internal sealed class ReservationService(
                 var start = VietnamTime.ToUtc(day, time);
                 var end = start.AddMinutes(DurationMinutes);
                 var seats = activeAreas
-                    .Select(a => new AreaSeatsDto(a.Id, Math.Max(0, a.Capacity - occupied
-                        .Where(o => o.AreaId == a.Id && o.StartAt < end && o.EndAt > start)
-                        .Sum(o => o.Guests))))
+                    .Select(a => new AreaSeatsDto(a.Id, Math.Max(0, a.Capacity
+                        - SeatOccupancy.Peak(occupied.Where(o => o.AreaId == a.Id), start, end))))
                     .ToList();
 
                 return new BookingSlotDto(time.ToString("HH:mm"), seats);
@@ -68,7 +68,22 @@ internal sealed class ReservationService(
         return new AvailabilityDto(day, MaxDaysAhead, DurationMinutes, activeAreas, slots);
     }
 
-    public Task<ReservationDto> CreateAsync(CreateReservationRequest request, CancellationToken ct = default)
+    public async Task<ReservationDto> CreateAsync(CreateReservationRequest request, CancellationToken ct = default)
+    {
+        for (var attempt = 1; ; attempt++)
+        {
+            try
+            {
+                return await CreateOnceAsync(request, ct);
+            }
+            catch (ConflictException ex) when (ex.Code == ErrorCodes.Conflict && attempt < MaxCreateAttempts)
+            {
+                await Task.Delay(Random.Shared.Next(20, 60 * attempt), ct);
+            }
+        }
+    }
+
+    private Task<ReservationDto> CreateOnceAsync(CreateReservationRequest request, CancellationToken ct)
         => unitOfWork.ExecuteInTransactionAsync(async token =>
         {
             VietnamTime.TryParseTime(request.Time, out var time);
@@ -82,11 +97,15 @@ internal sealed class ReservationService(
 
             var start = VietnamTime.ToUtc(request.Date, time);
             var end = start.AddMinutes(DurationMinutes);
-            var occupied = await reservations.Query()
-                .Where(r => r.AreaId == area.Id && HoldingStatuses.Contains(r.Status) && r.StartAt < end && r.EndAt > start)
-                .SumAsync(r => r.Guests, token);
+            var phone = PhoneNumber.Normalize(request.Phone);
+            await EnsurePhoneCanBookAsync(phone, start, end, token);
 
-            if (occupied + request.Guests > area.OnlineCapacity)
+            var occupied = await reservations.Query().AsNoTracking()
+                .Where(r => r.AreaId == area.Id && HoldingStatuses.Contains(r.Status) && r.StartAt < end && r.EndAt > start)
+                .Select(r => new SeatOccupancy(r.AreaId, r.StartAt, r.EndAt, r.Guests))
+                .ToListAsync(token);
+
+            if (SeatOccupancy.Peak(occupied, start, end) + request.Guests > area.OnlineCapacity)
                 throw new ConflictException(
                     $"{area.Name} không đủ chỗ cho {request.Guests} người lúc {request.Time}. Vui lòng chọn khu vực hoặc giờ khác.",
                     ErrorCodes.Booking.AreaFull);
@@ -94,7 +113,7 @@ internal sealed class ReservationService(
             area.RegisterBooking();
 
             var reservation = new Reservation(
-                await CreateCodeAsync(token), area, request.CustomerName, PhoneNumber.Normalize(request.Phone),
+                await CreateCodeAsync(token), area, request.CustomerName, phone,
                 request.Guests, start, end, request.Note);
 
             await reservations.AddAsync(reservation, token);
@@ -103,16 +122,51 @@ internal sealed class ReservationService(
             return ToDto(reservation);
         }, ct);
 
-    public async Task<ReservationDto> LookupAsync(LookupRequest request, CancellationToken ct = default)
-        => ToDto(await FindAsync(request, ct));
+    public async Task<IReadOnlyList<ReservationSummaryDto>> LookupAsync(
+        PhoneLookupRequest request, CancellationToken ct = default)
+    {
+        var phone = PhoneNumber.Normalize(request.Phone);
+        var now = clock.GetUtcNow().UtcDateTime;
 
-    public async Task<ReservationDto> CancelAsync(LookupRequest request, CancellationToken ct = default)
+        var upcoming = await reservations.Query().AsNoTracking().Include(r => r.Area)
+            .Where(r => r.Phone == phone && r.EndAt > now)
+            .OrderBy(r => r.Status == ReservationStatus.Cancelled)
+            .ThenBy(r => r.StartAt)
+            .Take(MaxLookupResults)
+            .ToListAsync(ct);
+
+        return upcoming
+            .Select(r => new ReservationSummaryDto(
+                r.Code[^CodeEndingLength..], r.Status, r.Area.Name, r.StartAt, r.Guests, r.CanCustomerCancel(now)))
+            .ToList();
+    }
+
+    public async Task<ReservationDto> CancelAsync(CancelReservationRequest request, CancellationToken ct = default)
     {
         var reservation = await FindAsync(request, ct);
         reservation.CancelByCustomer(clock.GetUtcNow().UtcDateTime);
         await unitOfWork.SaveChangesAsync(ct);
 
         return ToDto(reservation);
+    }
+
+    private async Task EnsurePhoneCanBookAsync(string phone, DateTime start, DateTime end, CancellationToken ct)
+    {
+        var now = clock.GetUtcNow().UtcDateTime;
+        var upcoming = await reservations.Query().AsNoTracking()
+            .Where(r => r.Phone == phone && HoldingStatuses.Contains(r.Status) && r.EndAt > now)
+            .Select(r => new { r.StartAt, r.EndAt })
+            .ToListAsync(ct);
+
+        if (upcoming.Any(r => r.StartAt < end && r.EndAt > start))
+            throw new ConflictException(
+                "Số điện thoại này đã có lượt đặt bàn gần giờ bạn chọn. Bạn chọn giờ khác hoặc gọi cho quán nhé.",
+                ErrorCodes.Booking.PhoneOverlap);
+
+        if (upcoming.Count >= MaxUpcomingPerPhone)
+            throw new ConflictException(
+                $"Mỗi số điện thoại giữ tối đa {MaxUpcomingPerPhone} lượt đặt bàn cùng lúc. Bạn hủy bớt hoặc gọi cho quán nhé.",
+                ErrorCodes.Booking.PhoneLimit);
     }
 
     private async Task<IReadOnlyList<TimeOnly>> GetSlotsAsync(DateOnly date, CancellationToken ct)
@@ -139,7 +193,7 @@ internal sealed class ReservationService(
         }
     }
 
-    private async Task<Reservation> FindAsync(LookupRequest request, CancellationToken ct)
+    private async Task<Reservation> FindAsync(CancelReservationRequest request, CancellationToken ct)
     {
         var code = PublicCode.Normalize(request.Code);
         var phone = PhoneNumber.Normalize(request.Phone);

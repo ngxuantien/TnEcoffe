@@ -24,6 +24,18 @@ public sealed record CreateReservationRequest(
     string Phone,
     string? Note);
 
+public sealed record PhoneLookupRequest(string Phone);
+
+public sealed record CancelReservationRequest(string Code, string Phone);
+
+public sealed record ReservationSummaryDto(
+    string CodeEnding,
+    ReservationStatus Status,
+    string AreaName,
+    DateTime StartAt,
+    int Guests,
+    bool CanCancel);
+
 public sealed record ReservationDto(
     string Code,
     ReservationStatus Status,

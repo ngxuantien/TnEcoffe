@@ -2,7 +2,6 @@
 using Microsoft.AspNetCore.RateLimiting;
 using TnEcoffe.Api.Common;
 using TnEcoffe.Application.Dtos.Booking;
-using TnEcoffe.Application.Dtos.Common;
 using TnEcoffe.Application.Interfaces;
 
 namespace TnEcoffe.Api.Controllers;
@@ -22,11 +21,11 @@ public sealed class ReservationsController(IReservationService reservations) : C
 
     [HttpPost("lookup")]
     [EnableRateLimiting(RateLimits.PublicWrite)]
-    public async Task<BaseResponse<ReservationDto>> Lookup(LookupRequest request, CancellationToken ct)
-        => BaseResponse<ReservationDto>.Ok(await reservations.LookupAsync(request, ct));
+    public async Task<BaseResponse<IReadOnlyList<ReservationSummaryDto>>> Lookup(PhoneLookupRequest request, CancellationToken ct)
+        => BaseResponse<IReadOnlyList<ReservationSummaryDto>>.Ok(await reservations.LookupAsync(request, ct));
 
     [HttpPost("cancel")]
     [EnableRateLimiting(RateLimits.PublicWrite)]
-    public async Task<BaseResponse<ReservationDto>> Cancel(LookupRequest request, CancellationToken ct)
+    public async Task<BaseResponse<ReservationDto>> Cancel(CancelReservationRequest request, CancellationToken ct)
         => BaseResponse<ReservationDto>.Ok(await reservations.CancelAsync(request, ct));
 }

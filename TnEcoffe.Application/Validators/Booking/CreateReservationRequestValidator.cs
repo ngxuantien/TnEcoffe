@@ -18,6 +18,8 @@ internal sealed class CreateReservationRequestValidator : AbstractValidator<Crea
         RuleFor(x => x.AreaId).NotEmpty().WithMessage("Vui lòng chọn khu vực.");
         RuleFor(x => x.CustomerName).CustomerName();
         RuleFor(x => x.Phone).Phone();
-        RuleFor(x => x.Note).MaximumLength(300).WithMessage("Ghi chú tối đa 300 ký tự.");
+        RuleFor(x => x.Note)
+            .MaximumLength(300).WithMessage("Ghi chú tối đa 300 ký tự.")
+            .Must(PlainText.IsMultiLine).WithMessage("Ghi chú có ký tự không hợp lệ.");
     }
 }
