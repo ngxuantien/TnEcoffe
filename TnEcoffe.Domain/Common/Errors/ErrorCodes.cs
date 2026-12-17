@@ -69,6 +69,8 @@ public static class ErrorCodes
         public const string GuestsInvalid = "BOOKING_GUESTS_INVALID";
         public const string TimeInvalid = "BOOKING_TIME_INVALID";
         public const string AreaFull = "BOOKING_AREA_FULL";
+        public const string PhoneOverlap = "BOOKING_PHONE_OVERLAP";
+        public const string PhoneLimit = "BOOKING_PHONE_LIMIT";
         public const string CannotCancel = "BOOKING_CANNOT_CANCEL";
     }
 
