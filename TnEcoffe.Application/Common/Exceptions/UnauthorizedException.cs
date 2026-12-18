@@ -5,5 +5,5 @@ using TnEcoffe.Domain.Common.Errors;
 
 namespace TnEcoffe.Application.Common.Exceptions;
 
-public sealed class UnauthorizedException(string message = "Bạn chưa đăng nhập.")
-    : AppException(ErrorType.Unauthorized, ErrorCodes.Unauthorized, message);
+public sealed class UnauthorizedException(string message = "Bạn chưa đăng nhập.", string code = ErrorCodes.Unauthorized)
+    : AppException(ErrorType.Unauthorized, code, message);

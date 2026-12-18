@@ -81,6 +81,26 @@ public static class ErrorCodes
         public const string GalleryImageRequired = "GALLERY_IMAGE_REQUIRED";
     }
 
+    public static class Auth
+    {
+        public const string InvalidCredentials = "AUTH_INVALID_CREDENTIALS";
+        public const string AccountLocked = "AUTH_ACCOUNT_LOCKED";
+        public const string AccountDisabled = "AUTH_ACCOUNT_DISABLED";
+        public const string SessionExpired = "AUTH_SESSION_EXPIRED";
+        public const string SetupCodeInvalid = "AUTH_SETUP_CODE_INVALID";
+        public const string SetupCompleted = "AUTH_SETUP_COMPLETED";
+        public const string PasswordIncorrect = "AUTH_PASSWORD_INCORRECT";
+        public const string PasswordSameAsEmail = "AUTH_PASSWORD_SAME_AS_EMAIL";
+        public const string OriginNotAllowed = "AUTH_ORIGIN_NOT_ALLOWED";
+    }
+
+    public static class User
+    {
+        public const string NameRequired = "USER_NAME_REQUIRED";
+        public const string EmailRequired = "USER_EMAIL_REQUIRED";
+        public const string PasswordRequired = "USER_PASSWORD_REQUIRED";
+    }
+
     public static class Newsletter
     {
         public const string EmailInvalid = "NEWSLETTER_EMAIL_INVALID";

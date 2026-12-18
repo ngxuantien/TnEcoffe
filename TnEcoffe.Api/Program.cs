@@ -11,6 +11,7 @@ using TnEcoffe.Application.Abstractions;
 using TnEcoffe.Domain.Common.Errors;
 using TnEcoffe.Infrastructure;
 using TnEcoffe.Infrastructure.Persistence.Seed;
+using TnEcoffe.Infrastructure.Security;
 
 const string FrontendCors = "Frontend";
 
@@ -38,14 +39,18 @@ builder.Services.AddScoped<ICurrentUser, CurrentUserService>();
 builder.Services.AddCors(o => o.AddPolicy(FrontendCors, p => p
     .WithOrigins(builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>() ?? [])
     .AllowAnyHeader()
-    .AllowAnyMethod()));
+    .AllowAnyMethod()
+    .AllowCredentials()));
 
 builder.Services.AddPublicRateLimits();
+builder.Services.AddJwtAuthentication();
 
 builder.Services.AddApplication();
 builder.Services.AddInfrastructure(builder.Configuration);
 
 var app = builder.Build();
+
+await app.Services.LogSetupCodeIfNeededAsync();
 
 app.UseCors(FrontendCors);
 app.UseMiddleware<ExceptionMiddleware>();
@@ -61,6 +66,9 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseHttpsRedirection();
+
+app.UseAuthentication();
+app.UseAuthorization();
 
 app.UseRateLimiter();
 

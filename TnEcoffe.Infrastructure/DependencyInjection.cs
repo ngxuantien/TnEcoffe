@@ -6,9 +6,11 @@ using System;
 using System.Collections.Generic;
 using System.Text;
 using TnEcoffe.Application.Abstractions.Repositories;
+using TnEcoffe.Application.Abstractions.Security;
 using TnEcoffe.Infrastructure.Persistence;
 using TnEcoffe.Infrastructure.Persistence.Interceptors;
 using TnEcoffe.Infrastructure.Persistence.Repositories;
+using TnEcoffe.Infrastructure.Security;
 
 namespace TnEcoffe.Infrastructure;
 
@@ -31,6 +33,15 @@ public static class DependencyInjection
         services.AddScoped(typeof(IReadRepository<>), typeof(ReadRepository<>));
         services.AddScoped(typeof(IRepository<>), typeof(Repository<>));
         services.AddScoped<IUnitOfWork, UnitOfWork>();
+
+        services.AddOptions<JwtOptions>()
+            .Bind(configuration.GetSection(JwtOptions.SectionName))
+            .Validate(o => o.IsValid(), $"Cấu hình Jwt không hợp lệ. Jwt:SigningKey phải dài ít nhất {JwtOptions.MinSigningKeyBytes} ký tự, đặt bằng dotnet user-secrets.")
+            .ValidateOnStart();
+        services.AddSingleton<IPasswordHasher, PasswordHasher>();
+        services.AddSingleton<ITokenService, TokenService>();
+        services.AddSingleton<SetupCode>();
+        services.AddSingleton<ISetupCode>(sp => sp.GetRequiredService<SetupCode>());
 
         return services;
     }

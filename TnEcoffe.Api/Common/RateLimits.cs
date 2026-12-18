@@ -6,8 +6,10 @@ namespace TnEcoffe.Api.Common;
 public static class RateLimits
 {
     public const string PublicWrite = "public-write";
+    public const string Auth = "auth";
 
     private const int RequestsPerMinute = 20;
+    private const int AuthRequestsPerMinute = 10;
 
     public static IServiceCollection AddPublicRateLimits(this IServiceCollection services)
         => services.AddRateLimiter(options =>
@@ -26,5 +28,13 @@ public static class RateLimits
                 await context.HttpContext.Response.WriteAsJsonAsync(
                     BaseResponse.Fail(ErrorCodes.TooManyRequests, "Bạn thao tác quá nhanh, vui lòng thử lại sau một phút."), ct);
             };
+
+            options.AddPolicy(Auth, context => RateLimitPartition.GetFixedWindowLimiter(
+                context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+                _ => new FixedWindowRateLimiterOptions
+                {
+                    PermitLimit = AuthRequestsPerMinute,
+                    Window = TimeSpan.FromMinutes(1),
+                }));
         });
 }
