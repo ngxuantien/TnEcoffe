@@ -113,20 +113,17 @@ internal sealed class AuthService(
         var token = await FindRefreshTokenAsync(refreshToken, ct) ?? throw SessionExpired();
         var now = Now;
 
-        if (token.RevokedAt is not null)
+        if (token.RevokedAt is null)
         {
-            var isRotationRace = token.ReplacedById is not null && now - token.RevokedAt <= RotationGracePeriod;
-            if (!isRotationRace)
-            {
-                await RevokeTokensAsync(t => t.FamilyId == token.FamilyId, now, ct);
-                await unitOfWork.SaveChangesAsync(ct);
-            }
-
+            if (!token.IsActive(now))
+                throw SessionExpired();
+        }
+        else if (!await IsRotationRaceAsync(token, now, ct))
+        {
+            await RevokeTokensAsync(t => t.FamilyId == token.FamilyId, now, ct);
+            await unitOfWork.SaveChangesAsync(ct);
             throw SessionExpired();
         }
-
-        if (!token.IsActive(now))
-            throw SessionExpired();
 
         var user = await users.GetByIdAsync(token.UserId, ct);
         if (user is null || !user.IsActive)
@@ -238,4 +235,9 @@ internal sealed class AuthService(
 
     private static UnauthorizedException SessionExpired()
         => new("Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.", ErrorCodes.Auth.SessionExpired);
+
+    private async Task<bool> IsRotationRaceAsync(RefreshToken token, DateTime now, CancellationToken ct)
+    => token.ReplacedById is not null
+        && now - token.RevokedAt <= RotationGracePeriod
+        && await refreshTokens.Query().AnyAsync(t => t.FamilyId == token.FamilyId && t.RevokedAt == null, ct);
 }
