@@ -22,13 +22,13 @@ Cần có: Git, .NET SDK 10, Node 24, PostgreSQL 17.
 1. Tải ba dự án về đúng cấu trúc, chạy trong thư mục gốc mới (ví dụ `trung-nguyen-e-coffe`):
 
 ```powershell
-git clone -b feature/staff https://github.com/ngxuantien/TnEcoffe.git TN-ECOFFE
+git clone -b develop https://github.com/ngxuantien/TnEcoffe.git TN-ECOFFE
 git clone -b develop https://github.com/ngxuantien/TN-ECOFFE-WEB.git FE/TN-ECOFFE-WEB
-git clone -b feature/staff https://github.com/ngxuantien/TN-ECOFFE-ADMIN.git FE/TN-ECOFFE-ADMIN
+git clone -b develop https://github.com/ngxuantien/TN-ECOFFE-ADMIN.git FE/TN-ECOFFE-ADMIN
 Set-Content CLAUDE.md '@TN-ECOFFE/CLAUDE.md'
 ```
 
-Phải chỉ rõ nhánh vì `master` là nhánh mặc định nhưng đã cũ. Khi `feature/staff` đã gộp thì đổi thành `develop`. Repo ADMIN chưa có nhánh `develop` trên GitHub, cần tạo từ `feature/staff`.
+Phải chỉ rõ nhánh `develop` vì nhánh mặc định `master` chưa có code mới nhất.
 
 2. Trong `TN-ECOFFE`, tạo khóa JWT mới và khai báo DB (sửa cổng, mật khẩu theo máy):
 
@@ -76,7 +76,7 @@ Mỗi bước cần có:
 
 ## Tiến độ
 
-- [x] **Bước 1. Đăng nhập, phân quyền, nhân viên.** BE và ADMIN đã push nhánh `feature/staff`, kiểm tra xem đã gộp vào `develop` chưa.
+- [x] **Bước 1. Đăng nhập, phân quyền, nhân viên.** Đã gộp vào `develop`.
 - [ ] **Bước 2. Quản lý đặt bàn** (làm tiếp từ đây)
 - [ ] Bước 3. Thực đơn
 - [ ] Bước 4. Khu vực và bàn
