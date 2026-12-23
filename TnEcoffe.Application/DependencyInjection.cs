@@ -15,6 +15,7 @@ public static class DependencyInjection
         services.AddScoped<IHomeService, HomeService>();
         services.AddScoped<IReservationService, ReservationService>();
         services.AddScoped<IAuthService, AuthService>();
+        services.AddScoped<IStaffService, StaffService>();
 
         services.AddValidatorsFromAssembly(typeof(DependencyInjection).Assembly, includeInternalTypes: true);
 

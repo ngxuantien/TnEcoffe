@@ -22,6 +22,17 @@ internal sealed class TokenService(IOptions<JwtOptions> options, TimeProvider cl
         var now = clock.GetUtcNow().UtcDateTime;
         var expiresAt = now.AddMinutes(jwt.AccessTokenMinutes);
 
+        var claims = new Dictionary<string, object>
+        {
+            [AuthClaims.Subject] = user.Id.ToString(),
+            [AuthClaims.Name] = user.FullName,
+            [AuthClaims.Role] = AppRoles.Of(user.Role),
+            [AuthClaims.SecurityStamp] = user.SecurityStamp.ToString(),
+        };
+
+        if (user.MustChangePassword)
+            claims[AuthClaims.PasswordChangeRequired] = true;
+
         var token = handler.CreateToken(new SecurityTokenDescriptor
         {
             Issuer = jwt.Issuer,
@@ -29,13 +40,7 @@ internal sealed class TokenService(IOptions<JwtOptions> options, TimeProvider cl
             IssuedAt = now,
             NotBefore = now,
             Expires = expiresAt,
-            Claims = new Dictionary<string, object>
-            {
-                [AuthClaims.Subject] = user.Id.ToString(),
-                [AuthClaims.Name] = user.FullName,
-                [AuthClaims.Role] = AppRoles.Of(user.Role),
-                [AuthClaims.SecurityStamp] = user.SecurityStamp.ToString(),
-            },
+            Claims = claims,
             SigningCredentials = new SigningCredentials(jwt.CreateSigningKey(), SecurityAlgorithms.HmacSha256),
         });
 

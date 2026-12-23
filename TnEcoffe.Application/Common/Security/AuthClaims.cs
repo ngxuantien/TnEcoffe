@@ -8,6 +8,7 @@ public static class AuthClaims
     public const string Name = "name";
     public const string Role = "role";
     public const string SecurityStamp = "stamp";
+    public const string PasswordChangeRequired = "pwd_change";
 }
 
 public static class AppRoles

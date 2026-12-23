@@ -99,6 +99,8 @@ public static class ErrorCodes
         public const string NameRequired = "USER_NAME_REQUIRED";
         public const string EmailRequired = "USER_EMAIL_REQUIRED";
         public const string PasswordRequired = "USER_PASSWORD_REQUIRED";
+        public const string EmailDuplicated = "USER_EMAIL_DUPLICATED";
+        public const string OwnerProtected = "USER_OWNER_PROTECTED";
     }
 
     public static class Newsletter

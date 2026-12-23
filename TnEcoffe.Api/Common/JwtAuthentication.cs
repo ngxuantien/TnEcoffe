@@ -44,7 +44,7 @@ public static class JwtAuthentication
                 };
             });
 
-        services.AddAuthorization();
+        services.AddAppPolicies();
 
         return services;
     }
