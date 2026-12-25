@@ -29,6 +29,19 @@ internal sealed class GalleryImageConfiguration : IEntityTypeConfiguration<Galle
     }
 }
 
+internal sealed class ContactMessageConfiguration : IEntityTypeConfiguration<ContactMessage>
+{
+    public void Configure(EntityTypeBuilder<ContactMessage> b)
+    {
+        b.ToTable("contact_messages", "content");
+
+        b.Property(x => x.Name).HasMaxLength(100);
+        b.Property(x => x.Phone).HasMaxLength(15);
+        b.Property(x => x.Email).HasMaxLength(254);
+        b.Property(x => x.Message).HasMaxLength(2000);
+    }
+}
+
 internal sealed class NewsletterSubscriberConfiguration : IEntityTypeConfiguration<NewsletterSubscriber>
 {
     public void Configure(EntityTypeBuilder<NewsletterSubscriber> b)

@@ -8,6 +8,7 @@ namespace TnEcoffe.Api.Middlewares;
 // Nơi DUY NHẤT đổi exception → HTTP status + BaseResponse.
 public sealed class ExceptionMiddleware(RequestDelegate next, ILogger<ExceptionMiddleware> logger)
 {
+    [DebuggerDisableUserUnhandledExceptions]
     public async Task InvokeAsync(HttpContext context)
     {
         try
@@ -21,6 +22,8 @@ public sealed class ExceptionMiddleware(RequestDelegate next, ILogger<ExceptionM
         }
         catch (Exception exception)
         {
+            if (exception is not AppException)
+                Debugger.BreakForUserUnhandledException(exception);
             await HandleAsync(context, exception);
         }
     }

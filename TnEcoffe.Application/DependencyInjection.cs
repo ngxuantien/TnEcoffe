@@ -1,4 +1,5 @@
-﻿using Microsoft.Extensions.DependencyInjection;
+﻿using FluentValidation;
+using Microsoft.Extensions.DependencyInjection;
 using TnEcoffe.Application.Interfaces;
 using TnEcoffe.Application.Services;
 
@@ -12,6 +13,11 @@ public static class DependencyInjection
         services.AddScoped<ICatalogService, CatalogService>();
         services.AddScoped<IContentService, ContentService>();
         services.AddScoped<IHomeService, HomeService>();
+        services.AddScoped<IReservationService, ReservationService>();
+        services.AddScoped<IAuthService, AuthService>();
+        services.AddScoped<IStaffService, StaffService>();
+
+        services.AddValidatorsFromAssembly(typeof(DependencyInjection).Assembly, includeInternalTypes: true);
 
         return services;
     }

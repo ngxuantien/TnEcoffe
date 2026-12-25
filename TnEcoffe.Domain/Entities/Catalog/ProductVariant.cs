@@ -74,6 +74,23 @@ public sealed class ProductVariant : BaseEntity
 
     public void SetActive(bool isActive) => IsActive = isActive;
 
+    public void DecreaseStock(int quantity)
+    {
+        if (!TrackInventory)
+            return;
+
+        if (!IsInStock(quantity))
+            throw new DomainException(ErrorCodes.Product.StockNotEnough, $"{Name} chỉ còn {StockQuantity}.");
+
+        StockQuantity -= quantity;
+    }
+
+    public void IncreaseStock(int quantity)
+    {
+        if (TrackInventory)
+            StockQuantity += quantity;
+    }
+
     public bool IsInStock(int quantity) => !TrackInventory || StockQuantity >= quantity;
 
     internal void UnsetDefault() => IsDefault = false;

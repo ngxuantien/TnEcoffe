@@ -1,13 +1,16 @@
 ﻿using Microsoft.EntityFrameworkCore;
 using TnEcoffe.Application.Abstractions.Repositories;
+using TnEcoffe.Application.Common.Exceptions;
 using TnEcoffe.Application.Dtos.Content;
 using TnEcoffe.Application.Interfaces;
 using TnEcoffe.Domain.Entities.Content;
+using TnEcoffe.Domain.Enums.Content;
 
 namespace TnEcoffe.Application.Services;
 
 internal sealed class ContentService(
     IReadRepository<GalleryImage> gallery,
+    IReadRepository<Page> pages,
     IRepository<NewsletterSubscriber> subscribers,
     IUnitOfWork unitOfWork,
     TimeProvider clock) : IContentService
@@ -21,6 +24,24 @@ internal sealed class ContentService(
             .Take(limit)
             .Select(x => new GalleryImageDto(x.Url, x.Caption))
             .ToListAsync(ct);
+
+    public async Task<IReadOnlyList<PageLinkDto>> GetPagesAsync(PageKind kind, CancellationToken ct = default)
+        => await pages.Query()
+            .Where(x => x.Kind == kind && x.IsPublished)
+            .OrderBy(x => x.SortOrder).ThenBy(x => x.Title)
+            .Select(x => new PageLinkDto(x.Slug, x.Title))
+            .ToListAsync(ct);
+
+    public async Task<PageDto> GetPageAsync(string slug, CancellationToken ct = default)
+    {
+        var normalizedSlug = slug.Trim().ToLowerInvariant();
+
+        return await pages.Query()
+            .Where(x => x.Slug == normalizedSlug && x.IsPublished)
+            .Select(x => new PageDto(x.Slug, x.Title, x.Summary, x.Content, x.UpdatedAt ?? x.CreatedAt))
+            .FirstOrDefaultAsync(ct)
+            ?? throw new NotFoundException("Không tìm thấy trang này.");
+    }
 
     public async Task SubscribeNewsletterAsync(SubscribeNewsletterRequest request, CancellationToken ct = default)
     {
